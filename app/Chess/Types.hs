@@ -1,7 +1,12 @@
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 
-module Chess.Types(pos, Position(..), Board, createBoard, getPiece, getSquare, parseMove, Error(..), Color(..), PieceType(..), Square(..), Piece(..)) where
+module Chess.Types(
+    pos, Position(..), Board, createBoard, getPiece, getSquare, parseMove,
+    Error(..), Color(..), PieceType(..), Square(..), Piece(..),
+) where
+
+
 import qualified Data.Vector as V
 
 -- Must be Private
@@ -98,8 +103,7 @@ createBoard = V.fromList
     , backRank Black
     ]
 
--- Parse a move like "e2e4" into a pair of Positions (from, to).
--- Files: a-h -> cols 0-7, Ranks: 1-8 -> rows 0-7
+
 parseMove :: String -> Either Error (Position, Position)
 parseMove s
     | length s /= 4 = Left InvalidMove

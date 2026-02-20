@@ -3,7 +3,13 @@ module Chess.Funcs where
 import Chess.Types
 import qualified Data.Vector as V
 
+
 type Pos = (Int, Int)
+
+
+positionToPos :: Position -> Pos
+positionToPos (Position r c) = (r, c)
+
 
 checkSquareAttacked :: Board -> Pos -> Either Error Bool
 checkSquareAttacked b p =
@@ -12,6 +18,7 @@ checkSquareAttacked b p =
             Just _ -> Right True
             Nothing -> Right False
         Left _ -> Left InvalidPosition
+
 
 movePieceUnchecked :: Board -> Pos -> Pos -> Board
 movePieceUnchecked board (fr, fc) (tr, tc) =
@@ -28,7 +35,13 @@ movePieceUnchecked board (fr, fc) (tr, tc) =
         newSrcSq = srcSq { piece = Nothing }
 
         newBoard = board
-            V.// [ (fr, srcRow V.// [(fc, newSrcSq)])
+            V.//    [(fr, srcRow V.// [(fc, newSrcSq)])
                     , (tr, tgtRow V.// [(tc, newTgtSq)])
                     ]
     in newBoard
+
+
+makeMove :: String -> Board -> Either Error Board
+makeMove m b = case parseMove m of
+    Left err     -> Left err
+    Right (f, t) -> Right (movePieceUnchecked b (positionToPos f) (positionToPos t))
