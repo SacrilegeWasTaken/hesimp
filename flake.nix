@@ -8,7 +8,7 @@
 
     outputs = { self, nixpkgs, flake-utils }: flake-utils.lib.eachDefaultSystem (system:
         let
-            pkgs = import nixpkgs { inherit system; config.allowUnfree = true; };
+            pkgs = import nixpkgs { inherit system; };
 
             packages = with pkgs; [
                 ghc
@@ -21,7 +21,7 @@
               src = self;
 
               nativeBuildInputs = with pkgs; [ cmake ];
-              buildInputs = allPackages;
+              buildInputs = packages;
 
               buildPhase = ''
 
@@ -32,9 +32,11 @@
               '';
 
               dontFixup = true;
-            }
+            };
         in
         {
+            packages.default = mkApp;
+
             devShells.default = pkgs.mkShell {
                 name = "Dev shell";
                 packages = packages;
