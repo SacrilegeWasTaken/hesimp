@@ -64,19 +64,17 @@ executable hesimp
 
     -- Modules included in this executable, other than Main.
     other-modules:
-        Chess.Moves
-        Chess.Funcs
-        Chess.Types
-        Game.Loop
+        Types,
 
     -- LANGUAGE extensions used by modules in this package.
     -- other-extensions:
 
     -- Other library packages from which modules are imported.
     build-depends:
-        base ^>=4.19.2.0,
+        base >=4.22 && <4.23,
         vector,
         vector-sized
+-- ...existing code...
 
 
     -- Directories containing source files.
