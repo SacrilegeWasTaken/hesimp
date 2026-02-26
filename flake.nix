@@ -15,27 +15,10 @@
                 cabal-install
             ];
 
-            mkApp = pkgs.stdenv.mkDerivation {
-              pname = "hesimp";
-              version = "0.0.1";
-              src = self;
-
-              nativeBuildInputs = with pkgs; [ cmake ];
-              buildInputs = packages;
-
-              buildPhase = ''
-
-              '';
-
-              installPhase = ''
-
-              '';
-
-              dontFixup = true;
-            };
+            hesimp = pkgs.haskellPackages.callCabal2nix "hesimp" self { };
         in
         {
-            packages.default = mkApp;
+            packages.default = hesimp;
 
             devShells.default = pkgs.mkShell {
                 name = "Dev shell";
