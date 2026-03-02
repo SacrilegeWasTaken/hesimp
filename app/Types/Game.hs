@@ -108,6 +108,9 @@ renderGame gs =
         turnStr  = case color of
             White -> "White"
             Black -> "Black"
+        scoreLine =
+            "Score: White " ++ show (gameScoreW gs)
+            ++ " - " ++ show (gameScoreB gs) ++ " Black"
         statusLine =
             if isCheckmate gs then
                 "Checkmate. " ++ show (nextColor color) ++ " win."
@@ -119,6 +122,7 @@ renderGame gs =
                 ""
     in boardStr
        ++ "\nTurn: " ++ turnStr
+       ++ "\n" ++ scoreLine
        ++ if null statusLine then "" else "\n" ++ statusLine
 
 legalMoves :: GameState -> [(Move, GameState)]
@@ -206,7 +210,13 @@ finalizeMove gs p m rawNextBoard = do
         gs3 = gs2
             { gameEnPassant = computeEnPassantSquare p m
             }
-    return gs3
+        gsFinal =
+            if isCheckmate gs3
+            then case nextColor moverColor of
+                    White -> gs3 { gameScoreW = gameScoreW gs3 + 1 }
+                    Black -> gs3 { gameScoreB = gameScoreB gs3 + 1 }
+            else gs3
+    return gsFinal
 
 executeMove :: Board -> Move -> Board
 executeMove board (Move fromPos toPos) =
