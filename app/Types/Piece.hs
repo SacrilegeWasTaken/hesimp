@@ -5,6 +5,10 @@ module Types.Piece where
 data Color = White | Black
     deriving (Show, Eq)
 
+nextColor :: Color -> Color
+nextColor White = Black
+nextColor Black = White
+
 data PieceType = Pawn | Knight | Bishop | Rook | Queen | King 
     deriving (Show, Eq)
 

@@ -4,16 +4,31 @@ module Types.Move(
     parsePos, parsePosStr,
     StraightMove, DiagonalMove,
     parseStraightMove, parseDiagonalMove,
-    IntoMove(..)
+    IntoMove(..), posSum, posDiff
 ) where
 
-data MoveError = NoPieceAtSource | NotPlayersTurn | PathBlocked | KingInCheck
+
+
+import Types.Utils(Downcast(..))
+
+data MoveError
+    = NoPieceAtSource
+    | NotPlayersTurn
+    | PathBlocked
+    | KingInCheck
+    | InvalidMove
     deriving (Show, Eq)
 
 
 
 data Pos = Pos Int Int
     deriving (Show, Eq)
+
+posSum :: Pos -> Pos -> Maybe Pos
+posSum (Pos x1 y1) (Pos x2 y2) = parsePos (x1 + x2) (y1 + y2)
+
+posDiff :: Pos -> Pos -> Maybe Pos
+posDiff (Pos x1 y1) (Pos x2 y2) = parsePos (x1 - x2) (y1 - y2)
 
 px :: Pos -> Int
 px (Pos x _) = x
@@ -47,27 +62,37 @@ parseMove _ = Nothing
 
 
 
+class IntoMove a where
+    intoMove :: a -> Move
+
+
+
 newtype StraightMove = StraightMove Move
     deriving (Show, Eq)
 
-newtype DiagonalMove = DiagonalMove Move
-    deriving (Show, Eq)
+instance Downcast StraightMove Move where
+    downcast (StraightMove m) = m
 
 parseStraightMove :: Move -> Maybe StraightMove
 parseStraightMove (Move fromPos toPos) 
     | px fromPos == px toPos || py fromPos == py toPos = Just (StraightMove (Move fromPos toPos))
     | otherwise = Nothing
 
+instance IntoMove StraightMove where
+    intoMove = downcast
+
+
+
+newtype DiagonalMove = DiagonalMove Move
+    deriving (Show, Eq)
+
+instance Downcast DiagonalMove Move where
+    downcast (DiagonalMove m) = m
+
 parseDiagonalMove :: Move -> Maybe DiagonalMove
 parseDiagonalMove (Move fromPos toPos)
     | abs (px toPos - px fromPos) == abs (py toPos - py fromPos) = Just (DiagonalMove (Move fromPos toPos))
     | otherwise = Nothing
 
-class IntoMove a where
-    intoMove :: a -> Move
-
-instance IntoMove StraightMove where
-    intoMove (StraightMove m) = m
-
 instance IntoMove DiagonalMove where
-    intoMove (DiagonalMove m) = m
+    intoMove = downcast

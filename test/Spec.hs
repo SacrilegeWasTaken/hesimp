@@ -1,0 +1,100 @@
+module Main (main) where
+
+import Test.Hspec
+import qualified Data.Vector.Sized as V
+
+import Types.Piece
+import Types.Move
+import Types.Board
+import Types.Game
+
+main :: IO ()
+main = hspec spec
+
+spec :: Spec
+spec = do
+    describe "checkmate detection" $ do
+        it "detects Fool's mate (mate in 2 moves)" $ do
+            let gs0 = initialGameState
+                gsFools = playMoves gs0
+                    [ "f2f3"  -- White
+                    , "e7e5"  -- Black
+                    , "g2g4"  -- White
+                    , "d8h4"  -- Black delivers mate
+                    ]
+            isCheckmate gsFools `shouldBe` True
+            isStalemate gsFools `shouldBe` False
+
+    describe "stalemate detection" $ do
+        it "detects a simple KQ vs K stalemate for Black" $ do
+            let gs = stalematePositionBlackToMove
+            isStalemate gs `shouldBe` True
+            isCheckmate gs `shouldBe` False
+
+        it "initial position is neither mate nor stalemate" $ do
+            let gs = initialGameState
+            isCheckmate gs `shouldBe` False
+            isStalemate gs `shouldBe` False
+
+playMoves :: GameState -> [String] -> GameState
+playMoves = foldl step
+  where
+    step gs strMove =
+        case parseMove strMove of
+            Nothing -> error ("Invalid move string in test: " ++ strMove)
+            Just m ->
+                case tryMove gs m of
+                    Left err  -> error ("Illegal move in test: " ++ strMove ++ " (" ++ show err ++ ")")
+                    Right gs' -> gs'
+
+stalematePositionBlackToMove :: GameState
+stalematePositionBlackToMove =
+    let startBoard = createInitialBoard
+        clearBoard = V.map (V.map clearCell) startBoard
+
+        bkPos = expectPos "h8"
+        wqPos = expectPos "f7"
+        wkPos = expectPos "g6"
+
+        board1 = placePiece clearBoard bkPos (Piece Black King)
+        board2 = placePiece board1     wqPos (Piece White Queen)
+        board3 = placePiece board2     wkPos (Piece White King)
+
+        boardWithAttacks = calculateAttacks board3
+        whiteInCheck     = kingAttacked boardWithAttacks White
+        blackInCheck     = kingAttacked boardWithAttacks Black
+    in GameState
+        { gameTurn      = Black
+        , gameScoreW    = 0
+        , gameScoreB    = 0
+        , gameBoard     = boardWithAttacks
+        , gameWhiteCCK  = False
+        , gameWhiteCCQ  = False
+        , gameBlackCCK  = False
+        , gameBlackCCQ  = False
+        , gameWhiteKCH  = whiteInCheck
+        , gameBlackKCH  = blackInCheck
+        , gameEnPassant = Nothing
+        }
+  where
+    clearCell :: Cell -> Cell
+    clearCell cell =
+        cell { cellPiece = Nothing
+             , cellAttackedByWhite = False
+             , cellAttackedByBlack = False
+             }
+
+    placePiece :: Board -> Pos -> Piece -> Board
+    placePiece board pos piece =
+        V.map (V.map setIfPos) board
+      where
+        setIfPos cell
+          | cellPos cell == pos = cell { cellPiece = Just piece }
+          | otherwise           = cell
+
+    expectPos :: String -> Pos
+    expectPos s =
+        case parsePosStr s of
+            Just p  -> p
+            Nothing -> error ("Invalid position string in test: " ++ s)
+

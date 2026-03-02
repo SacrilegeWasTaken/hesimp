@@ -1,5 +1,5 @@
 {-# LANGUAGE DataKinds #-}
-module Types.Board(getCell, createInitialBoard, Cell(..), Board, (!)) where
+module Types.Board(getCell, createInitialBoard, Cell(..), Board, (!), (!?), calculateAttacks, getPieceAttackedCells) where
 
 import GHC.TypeNats (KnownNat)
 import qualified Data.Vector.Sized as V
@@ -7,12 +7,25 @@ import Data.Maybe (fromJust)
 import Data.Finite (packFinite)
 import Types.Piece
 import Types.Move
+import Types.Utils(Downcast(..))
+import Data.Maybe (catMaybes)
+
+
 
 unsafeIndex :: forall n a. KnownNat n => V.Vector n a -> Int -> a
 unsafeIndex v i = V.index v (fromJust (packFinite (toInteger i)))
 
+safeIndex :: forall n a. KnownNat n => V.Vector n a -> Int -> Maybe a
+safeIndex v i = if i >= 0 && i < fromIntegral (V.length v) then Just (unsafeIndex v i) else Nothing
+
 (!) :: KnownNat n => V.Vector n a -> Int -> a
 (!) = unsafeIndex
+
+(!?) :: KnownNat n => V.Vector n a -> Int -> Maybe a
+(!?) = safeIndex
+
+
+
 
 data Cell = Cell { 
     cellPiece :: Maybe Piece,
@@ -20,6 +33,19 @@ data Cell = Cell {
     cellAttackedByBlack :: Bool,
     cellPos :: Pos
 } deriving (Show)
+
+newtype CellWithPiece = CellWithPiece Cell
+
+mkCellWithPiece :: Cell -> Maybe CellWithPiece
+mkCellWithPiece cell = case cellPiece cell of
+    Nothing -> Nothing
+    Just(_) -> Just $ CellWithPiece cell
+
+instance Downcast CellWithPiece Cell where
+    downcast (CellWithPiece cell) = cell
+
+
+
 
 type Board = V.Vector 8 (V.Vector 8 Cell)
 
@@ -59,28 +85,116 @@ createInitialBoard = fromJust $ V.fromList [
     createBackRow Black 7
     ]
 -- | SAFETY: `Pos` is guaranteed to be within bounds of the board
+
 getCell :: Board -> Pos -> Cell
 getCell board pos = (board ! y) ! x
   where
     x = Types.Move.px pos
     y = Types.Move.py pos
 
-calculateAttacks :: Board -> Board
-calculateAttacks board = undefined
+resetAttacks :: Board -> Board
+resetAttacks board = V.map (V.map resetCell) board
+  where
+    -- Record Update Syntax. Cell copy with updated fields.
+    resetCell cell = cell 
+        { cellAttackedByWhite = False
+        , cellAttackedByBlack = False 
+        }
 
--- SAFETY: `Cell` is guaranteed to contain a piece
-getPieceAttackedCells :: Board -> Cell -> [Pos]
-getPieceAttackedCells board cell = 
+calculateAttacks :: Board -> Board
+calculateAttacks board = 
+    -- All cells into a single list
+    let allCells = concatMap V.toList (V.toList board)
+        -- Filter only those with pieces and wrap them in CellWithPiece for type safety
+        pieceCells = catMaybes [mkCellWithPiece c | c <- allCells]
+        -- Previous attacks are irrelevant, so we start with a clean board
+        cleanBoard = resetAttacks board 
+    in 
+        -- Apply attack updates for each piece cell, folding over the board to accumulate changes
+        foldl updateAttacksFromCell cleanBoard pieceCells
+
+updateAttacksFromCell :: Board -> CellWithPiece -> Board
+updateAttacksFromCell board cellWithPiece = 
+    let 
+        innerCell = downcast cellWithPiece
+        color = pieceColor $ fromJust $ cellPiece innerCell
+
+        attackedPositions = getPieceAttackedCells cellWithPiece
+        
+        updateCell :: Cell -> Cell
+        updateCell c = 
+            if cellPos c `elem` attackedPositions
+            then case color of
+                White -> c { cellAttackedByWhite = True }
+                Black -> c { cellAttackedByBlack = True }
+            else c
+    in 
+        V.map (V.map updateCell) board
+
+getPieceAttackedCells :: CellWithPiece -> [Pos]
+getPieceAttackedCells cell = 
     let
-        piece = fromJust (cellPiece cell)
-        piece_color = pieceColor piece
+        piece = fromJust (cellPiece (downcast cell))
         piece_type = pieceType piece
-        cell_pos = cellPos cell
+        color = pieceColor piece
+        cell_pos = cellPos (downcast cell)
+        mkOffset :: Int -> Int -> Maybe Pos
+        mkOffset dx dy = parsePos (px cell_pos + dx) (py cell_pos + dy)
     in
         case piece_type of
-            Pawn -> undefined
-            Knight -> undefined
-            Bishop -> undefined
-            Rook -> undefined
-            Queen -> undefined
-            King -> undefined
+            Pawn ->
+                let pawnOffsets = case color of
+                        White -> [(1, 1), (-1, 1)]
+                        Black -> [(1, -1), (-1, -1)]
+                in unwrapMaybeList
+                    [ mkOffset dx dy
+                    | (dx, dy) <- pawnOffsets
+                    ]
+            Knight ->
+                let knightOffsets =
+                        [ (2, 1), (2, -1), (-2, 1), (-2, -1)
+                        , (1, 2), (1, -2), (-1, 2), (-1, -2)
+                        ]
+                in unwrapMaybeList
+                    [ mkOffset dx dy
+                    | (dx, dy) <- knightOffsets
+                    ]
+            Bishop ->
+                unwrapMaybeList
+                    [ mkOffset dx dy
+                    | dx <- [-7..7]
+                    , dy <- [-7..7]
+                    , abs dx == abs dy
+                    , dx /= 0
+                    ]
+            Rook ->
+                unwrapMaybeList
+                    [ mkOffset dx 0
+                    | dx <- [-7..7]
+                    , dx /= 0
+                    ]
+                ++ unwrapMaybeList
+                    [ mkOffset 0 dy
+                    | dy <- [-7..7]
+                    , dy /= 0
+                    ]
+            Queen ->
+                unwrapMaybeList
+                    [ mkOffset dx dy
+                    | dx <- [-7..7]
+                    , dy <- [-7..7]
+                    , (abs dx == abs dy || dx == 0 || dy == 0)
+                    , (dx /= 0 || dy /= 0)
+                    ]
+            King ->
+                unwrapMaybeList
+                    [ mkOffset dx dy
+                    | dx <- [-1..1]
+                    , dy <- [-1..1]
+                    , (dx /= 0 || dy /= 0)
+                    ]
+    where
+        unwrapMaybeList :: [Maybe a] -> [a]
+        unwrapMaybeList = foldr (\x acc -> case x of
+            Just val -> val : acc
+            Nothing -> acc) []

@@ -68,6 +68,7 @@ executable hesimp
         Types.Move,
         Types.Piece,
         Types.Game,
+        Types.Utils
 
     -- LANGUAGE extensions used by modules in this package.
     -- other-extensions:
@@ -85,4 +86,28 @@ executable hesimp
     hs-source-dirs:   app
 
     -- Base language which the package is written in.
+    default-language: GHC2021
+
+
+test-suite hesimp-tests
+    import:           warnings
+    type:             exitcode-stdio-1.0
+    hs-source-dirs:
+        test,
+        app
+    main-is:          Spec.hs
+    other-modules:
+        Types.Board,
+        Types.Move,
+        Types.Piece,
+        Types.Game,
+        Types.Utils
+
+    build-depends:
+        base >=4.14 && <4.23,
+        hspec,
+        finite-typelits,
+        vector,
+        vector-sized
+
     default-language: GHC2021
