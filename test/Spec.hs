@@ -2,11 +2,16 @@ module Main (main) where
 
 import Test.Hspec
 import qualified Data.Vector.Sized as V
+import Foreign
+import Foreign.C.String
+import Foreign.C.Types
+import Foreign.Marshal.Alloc (free)
 
 import Types.Piece
 import Types.Move
 import Types.Board
 import Types.Game
+import Types.FFI
 
 main :: IO ()
 main = hspec spec
@@ -35,6 +40,34 @@ spec = do
             let gs = initialGameState
             isCheckmate gs `shouldBe` False
             isStalemate gs `shouldBe` False
+
+    describe "FFI bridge" $ do
+        it "creates, renders and frees a game handle" $ do
+            h <- hesimp_new_game
+            cstr <- hesimp_render h
+            boardStr <- peekCString cstr
+            length boardStr `shouldSatisfy` (> 0)
+            free cstr
+            hesimp_free_game h
+
+        it "accepts legal move and rejects illegal/invalid moves via FFI" $ do
+            h <- hesimp_new_game
+
+            withCString "e2e4" $ \cMove -> do
+                r <- hesimp_try_move h cMove
+                r `shouldBe` (1 :: CInt)
+
+            -- Illegal move (same side tries to move twice in a row)
+            withCString "e2e4" $ \cMove -> do
+                r <- hesimp_try_move h cMove
+                r `shouldBe` (0 :: CInt)
+
+            -- Invalid format
+            withCString "abcd" $ \cMove -> do
+                r <- hesimp_try_move h cMove
+                r `shouldBe` (-1 :: CInt)
+
+            hesimp_free_game h
 
 playMoves :: GameState -> [String] -> GameState
 playMoves = foldl step

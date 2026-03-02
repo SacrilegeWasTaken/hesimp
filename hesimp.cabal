@@ -68,7 +68,8 @@ executable hesimp
         Types.Move,
         Types.Piece,
         Types.Game,
-        Types.Utils
+        Types.Utils,
+        Types.FFI
 
     -- LANGUAGE extensions used by modules in this package.
     -- other-extensions:
@@ -102,7 +103,8 @@ test-suite hesimp-tests
         Types.Move,
         Types.Piece,
         Types.Game,
-        Types.Utils
+        Types.Utils,
+        Types.FFI
 
     build-depends:
         base >=4.14 && <4.23,
