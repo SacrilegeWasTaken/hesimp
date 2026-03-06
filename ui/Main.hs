@@ -3,20 +3,26 @@
 module Main (main) where
 
 import Monomer
+import qualified Data.Text as T
+
+import Types.Game
 
 data AppModel = AppModel
-  deriving (Eq, Show)
+  { appGame :: GameState
+  } deriving (Eq, Show)
 
 data AppEvent
   = AppInit
   deriving (Eq, Show)
 
 buildUI :: WidgetEnv AppModel AppEvent -> AppModel -> WidgetNode AppModel AppEvent
-buildUI _ _ =
+buildUI _ model =
   vstack
     [ label "Hesimp Chess"
     , spacer
-    , label "Monomer UI prototype"
+    , label "Current position:"
+    , spacer
+    , label (T.pack (renderGame (appGame model)))
     ]
 
 handleEvent
@@ -31,8 +37,11 @@ handleEvent _ _ model _ =
 main :: IO ()
 main = do
   let model = AppModel
+        { appGame = initialGameState
+        }
   startApp model handleEvent buildUI
     [ appWindowTitle "Hesimp Chess"
     , appTheme darkTheme
     ]
+
 

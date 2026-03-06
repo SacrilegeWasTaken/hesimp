@@ -90,12 +90,20 @@ executable hesimp-gui
         ui,
         app
 
+    other-modules:
+        Types.Board,
+        Types.Move,
+        Types.Piece,
+        Types.Game,
+        Types.Utils
+
     build-depends:
         base >=4.14 && <4.23,
         time,
         finite-typelits,
         vector,
         vector-sized,
+        text,
         monomer
 
     default-language: GHC2021

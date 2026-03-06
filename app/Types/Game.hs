@@ -63,7 +63,7 @@ data GameState = GameState {
     gameBlackKCH  :: Bool, -- Black king checked
     gameEnPassant :: Maybe Pos,
     gameMoves     :: [Move]
-} deriving (Show)
+} deriving (Eq, Show)
 
 data CastleSide = CastleKingside | CastleQueenside
 

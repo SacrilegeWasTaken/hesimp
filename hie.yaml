@@ -6,4 +6,3 @@ cradle:
       component: "test:hesimp-tests"
     - path: "ui"
       component: "exe:hesimp-gui"
-

@@ -32,7 +32,7 @@ data Cell = Cell {
     cellAttackedByWhite :: Bool,
     cellAttackedByBlack :: Bool,
     cellPos :: Pos
-} deriving (Show)
+} deriving (Eq, Show)
 
 newtype CellWithPiece = CellWithPiece Cell
 
@@ -47,7 +47,7 @@ instance Downcast CellWithPiece Cell where
 
 
 
-type Board = V.Vector 8 (V.Vector 8 Cell)
+type Board = V.Vector 8 (V.Vector 8 Cell) 
 
 createEmptyRow :: Int -> V.Vector 8 Cell
 createEmptyRow y = fromJust $ V.fromList [
