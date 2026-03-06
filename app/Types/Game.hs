@@ -1,4 +1,45 @@
-module Types.Game where
+module Types.Game
+    ( GameState(..)
+    , CastleSide(..)
+    , CastleInfo(..)
+    , initialGameState
+    , renderGame
+    , legalMoves
+    , hasAnyLegalMove
+    , isCheckmate
+    , isStalemate
+    , tryMove
+    , tryNormalMove
+    , tryEnPassantMove
+    , tryCastleMove
+    , finalizeMove
+    , executeMove
+    , executeEnPassant
+    , kingAttacked
+    , findKingPos
+    , isCastlingMove
+    , isKingChecked
+    , ensure
+    , maybeToEither
+    , isEnPassantCapture
+    , validateMovePath
+    , validateMoveSchema
+    , bishopDirs
+    , rookDirs
+    , validatePawn
+    , validateKnight
+    , validateSliding
+    , promoteIfNeeded
+    , computeEnPassantSquare
+    , updateCastlingRights
+    , validateKing
+    , isEmptySquare
+    , isAttackedBy
+    , hasRookAt
+    , executeCastling
+    , castleInfo
+    , validateAndExecuteCastling
+    ) where
 
 import Types.Board
 import Types.Piece

@@ -1,4 +1,9 @@
-module Types.Piece where
+module Types.Piece
+    ( Color(..)
+    , nextColor
+    , PieceType(..)
+    , Piece(..)
+    ) where
 
 
 
