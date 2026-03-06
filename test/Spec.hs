@@ -7,11 +7,11 @@ import Foreign.C.String
 import Foreign.C.Types
 import Foreign.Marshal.Alloc (free)
 
-import Types.Piece
-import Types.Move
-import Types.Board
-import Types.Game
-import Types.FFI
+import Hesimp.Piece
+import Hesimp.Move
+import Hesimp.Board
+import Hesimp.Game
+import Hesimp.FFI
 
 main :: IO ()
 main = hspec spec

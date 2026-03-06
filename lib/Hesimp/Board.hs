@@ -1,13 +1,13 @@
 {-# LANGUAGE DataKinds #-}
-module Types.Board(getCell, createInitialBoard, Cell(..), Board, (!), (!?), calculateAttacks, getPieceAttackedCells) where
+module Hesimp.Board(getCell, createInitialBoard, Cell(..), Board, (!), (!?), calculateAttacks, getPieceAttackedCells) where
 
 import GHC.TypeNats (KnownNat)
 import qualified Data.Vector.Sized as V
 import Data.Maybe (fromJust)
 import Data.Finite (packFinite)
-import Types.Piece
-import Types.Move
-import Types.Utils(Downcast(..))
+import Hesimp.Piece
+import Hesimp.Move
+import Hesimp.Utils(Downcast(..))
 import Data.Maybe (catMaybes)
 
 
@@ -89,8 +89,8 @@ createInitialBoard = fromJust $ V.fromList [
 getCell :: Board -> Pos -> Cell
 getCell board pos = (board ! y) ! x
   where
-    x = Types.Move.px pos
-    y = Types.Move.py pos
+    x = Hesimp.Move.px pos
+    y = Hesimp.Move.py pos
 
 resetAttacks :: Board -> Board
 resetAttacks board = V.map (V.map resetCell) board

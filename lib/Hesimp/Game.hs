@@ -1,4 +1,4 @@
-module Types.Game
+module Hesimp.Game
     ( GameState(..)
     , CastleSide(..)
     , CastleInfo(..)
@@ -42,9 +42,9 @@ module Types.Game
     , validateAndExecuteCastling
     ) where
 
-import Types.Board
-import Types.Piece
-import Types.Move
+import Hesimp.Board
+import Hesimp.Piece
+import Hesimp.Move
 
 import Data.Maybe (isJust, fromMaybe, fromJust)
 import qualified Data.Vector.Sized as V

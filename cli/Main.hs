@@ -3,9 +3,9 @@ module Main (main) where
 import System.IO (hFlush, stdout)
 import Data.Time.Clock (UTCTime, getCurrentTime, diffUTCTime)
 
-import Types.Piece (Color(..), nextColor)
-import Types.Move (parseMove)
-import Types.Game
+import Hesimp.Piece (Color(..), nextColor)
+import Hesimp.Move (parseMove)
+import Hesimp.Game
     ( GameState
     , initialGameState
     , tryMove

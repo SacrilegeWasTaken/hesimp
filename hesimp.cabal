@@ -58,12 +58,12 @@ library
     import:           warnings
     hs-source-dirs:   lib
     exposed-modules:
-        Types.Board,
-        Types.Move,
-        Types.Piece,
-        Types.Game,
-        Types.Utils,
-        Types.FFI
+        Hesimp.Board,
+        Hesimp.Move,
+        Hesimp.Piece,
+        Hesimp.Game,
+        Hesimp.Utils,
+        Hesimp.FFI
     build-depends:
         base >=4.14 && <4.23,
         finite-typelits,

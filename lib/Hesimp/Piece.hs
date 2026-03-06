@@ -1,4 +1,4 @@
-module Types.Piece
+module Hesimp.Piece
     ( Color(..)
     , nextColor
     , PieceType(..)

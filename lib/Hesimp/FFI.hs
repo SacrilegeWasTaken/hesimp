@@ -1,14 +1,14 @@
 {-# LANGUAGE ForeignFunctionInterface #-}
 
-module Types.FFI where
+module Hesimp.FFI where
 
 import Foreign
 import Foreign.C.Types
 import Foreign.C.String
 import Data.IORef
 
-import Types.Game
-import Types.Move
+import Hesimp.Game
+import Hesimp.Move
 
 type GameHandle = StablePtr (IORef GameState)
 

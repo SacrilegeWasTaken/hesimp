@@ -6,8 +6,9 @@ import Monomer
 import qualified Data.Text as T
 import qualified Data.Vector.Sized as V
 
-import Types.Game (GameState(..), initialGameState, pieceToChar, gameBoard, gameTurn, isCheckmate, isStalemate)
-import Types.Board (Board, Cell(..))
+import Hesimp.Game (GameState(..), initialGameState, pieceToChar, gameBoard, gameTurn, isCheckmate, isStalemate)
+import Hesimp.Board (Board, Cell(..))
+
 
 data AppModel = AppModel
   { appGame :: GameState

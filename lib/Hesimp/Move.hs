@@ -1,4 +1,4 @@
-module Types.Move(
+module Hesimp.Move(
     Pos, px, py, 
     parseMove, MoveError(..), Move(..), 
     parsePos, parsePosStr,
@@ -10,7 +10,7 @@ module Types.Move(
 
 
 
-import Types.Utils(Downcast(..))
+import Hesimp.Utils(Downcast(..))
 import Data.Char (chr)
 
 data MoveError

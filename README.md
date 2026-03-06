@@ -1,5 +1,6 @@
 ## hesimp – Terminal Chess Engine in Haskell
 
+
 `hesimp` is a compact chess engine written in Haskell with:
 
 - **Full move legality** (including castling, en passant, promotion)
