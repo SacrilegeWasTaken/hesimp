@@ -1,3 +1,5 @@
 {
-    "haskell.serverExecutablePath": "${workspaceFolder}/script/hls.sh"
+    "nixEnvSelector.suggestion": false,
+    "nixEnvSelector.nixFile": "${workspaceFolder}/shell.nix",
+    "haskell.manageHLS": "PATH"
 }
