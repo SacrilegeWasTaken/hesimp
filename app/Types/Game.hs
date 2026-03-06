@@ -20,7 +20,8 @@ data GameState = GameState {
     gameBlackCCQ  :: Bool, -- Black can castle queenside
     gameWhiteKCH  :: Bool, -- White king checked
     gameBlackKCH  :: Bool, -- Black king checked
-    gameEnPassant :: Maybe Pos
+    gameEnPassant :: Maybe Pos,
+    gameMoves     :: [Move]
 } deriving (Show)
 
 data CastleSide = CastleKingside | CastleQueenside
@@ -51,6 +52,7 @@ initialGameState =
         , gameWhiteKCH  = whiteInCheck
         , gameBlackKCH  = blackInCheck
         , gameEnPassant = Nothing
+        , gameMoves     = []
         }
 
 allBoardPositions :: [Pos]
@@ -205,6 +207,7 @@ finalizeMove gs p m rawNextBoard = do
             , gameTurn     = nextColor moverColor
             , gameWhiteKCH = whiteInCheck
             , gameBlackKCH = blackInCheck
+            , gameMoves    = gameMoves gs ++ [m]
             }
         gs2 = updateCastlingRights boardWithAttacks gs1
         gs3 = gs2

@@ -42,11 +42,20 @@ spec = do
             isStalemate gs `shouldBe` False
 
     describe "FFI bridge" $ do
-        it "creates, renders and frees a game handle" $ do
+        it "creates, logs moves and frees a game handle" $ do
             h <- hesimp_new_game
-            cstr <- hesimp_render h
-            boardStr <- peekCString cstr
-            length boardStr `shouldSatisfy` (> 0)
+
+            withCString "e2e4" $ \cMove -> do
+                r <- hesimp_try_move h cMove
+                r `shouldBe` (1 :: CInt)
+
+            withCString "e7e5" $ \cMove -> do
+                r <- hesimp_try_move h cMove
+                r `shouldBe` (1 :: CInt)
+
+            cstr <- hesimp_get_moves_log h
+            logStr <- peekCString cstr
+            logStr `shouldBe` "e2e4\ne7e5\n"
             free cstr
             hesimp_free_game h
 
@@ -108,6 +117,7 @@ stalematePositionBlackToMove =
         , gameWhiteKCH  = whiteInCheck
         , gameBlackKCH  = blackInCheck
         , gameEnPassant = Nothing
+        , gameMoves     = []
         }
   where
     clearCell :: Cell -> Cell

@@ -4,12 +4,14 @@ module Types.Move(
     parsePos, parsePosStr,
     StraightMove, DiagonalMove,
     parseStraightMove, parseDiagonalMove,
-    IntoMove(..), posSum, posDiff
+    IntoMove(..), posSum, posDiff,
+    posToStr, moveToStr
 ) where
 
 
 
 import Types.Utils(Downcast(..))
+import Data.Char (chr)
 
 data MoveError
     = NoPieceAtSource
@@ -52,6 +54,16 @@ parsePosStr _ = Nothing
 
 data Move = Move { from :: Pos, to :: Pos }
     deriving (Show, Eq)
+
+posToStr :: Pos -> String
+posToStr (Pos x y) =
+    [ fileChar, rankChar ]
+  where
+    fileChar = chr (fromEnum 'a' + x)
+    rankChar = chr (fromEnum '1' + y)
+
+moveToStr :: Move -> String
+moveToStr (Move fromPos toPos) = posToStr fromPos ++ posToStr toPos
 
 parseMove :: String -> Maybe Move
 parseMove [f1, f2, t1, t2] =

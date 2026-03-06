@@ -5,26 +5,30 @@ module Types.FFI where
 import Foreign
 import Foreign.C.Types
 import Foreign.C.String
+import Data.IORef
 
 import Types.Game
 import Types.Move
 
-type GameHandle = StablePtr GameState
+type GameHandle = StablePtr (IORef GameState)
 
-foreign export ccall hesimp_new_game  :: IO GameHandle
-foreign export ccall hesimp_free_game :: GameHandle -> IO ()
-foreign export ccall hesimp_try_move  :: GameHandle -> CString -> IO CInt
-foreign export ccall hesimp_render    :: GameHandle -> IO CString
-
+foreign export ccall hesimp_new_game      :: IO GameHandle
+foreign export ccall hesimp_free_game     :: GameHandle -> IO ()
+foreign export ccall hesimp_try_move      :: GameHandle -> CString -> IO CInt
+foreign export ccall hesimp_get_moves_log :: GameHandle -> IO CString
+ 
 hesimp_new_game :: IO GameHandle
-hesimp_new_game = newStablePtr initialGameState
+hesimp_new_game = do
+    ref <- newIORef initialGameState
+    newStablePtr ref
 
 hesimp_free_game :: GameHandle -> IO ()
 hesimp_free_game = freeStablePtr
 
 hesimp_try_move :: GameHandle -> CString -> IO CInt
 hesimp_try_move h cstr = do
-    gs <- deRefStablePtr h
+    ref <- deRefStablePtr h
+    gs  <- readIORef ref
     moveStr <- peekCString cstr
     case parseMove moveStr of
         Nothing ->
@@ -33,13 +37,14 @@ hesimp_try_move h cstr = do
             case tryMove gs m of
                 Left _ ->
                     pure 0  -- illegal move
-                Right gs' -> do
-                    freeStablePtr h
-                    newStablePtr gs' >>= \_ -> pure ()
+                Right gs' -> do 
+                    writeIORef ref gs'
                     pure 1  -- ok
 
-hesimp_render :: GameHandle -> IO CString
-hesimp_render h = do
-    gs <- deRefStablePtr h
-    newCString (renderGame gs)
+hesimp_get_moves_log :: GameHandle -> IO CString
+hesimp_get_moves_log h = do
+    ref <- deRefStablePtr h
+    gs  <- readIORef ref
+    let logStr = unlines (map moveToStr (gameMoves gs))
+    newCString logStr
 
