@@ -198,3 +198,4 @@ getPieceAttackedCells cell =
         unwrapMaybeList = foldr (\x acc -> case x of
             Just val -> val : acc
             Nothing -> acc) []
+

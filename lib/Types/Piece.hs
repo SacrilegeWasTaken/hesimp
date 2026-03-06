@@ -19,3 +19,4 @@ data PieceType = Pawn | Knight | Bishop | Rook | Queen | King
 
 data Piece = Piece { pieceColor :: Color, pieceType :: PieceType }
     deriving (Eq, Show)
+

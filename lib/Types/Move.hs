@@ -108,3 +108,4 @@ parseDiagonalMove (Move fromPos toPos)
 
 instance IntoMove DiagonalMove where
     intoMove = downcast
+

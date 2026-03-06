@@ -1,8 +1,13 @@
 cradle:
   cabal:
-    - path: "app"
-      component: "exe:hesimp"
-    - path: "test"
-      component: "test:hesimp-tests"
-    - path: "ui"
-      component: "exe:hesimp-gui"
+    - path: "./lib"
+      component: "lib:hesimp"
+
+    - path: "./cli"
+      component: "hesimp:exe:hesimp"
+
+    - path: "./app"
+      component: "hesimp:exe:hesimp-gui"
+
+    - path: "./test"
+      component: "hesimp:test:hesimp-tests"

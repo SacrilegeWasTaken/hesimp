@@ -54,29 +54,39 @@ extra-doc-files:    CHANGELOG.md
 common warnings
     ghc-options: -Wall
 
-executable hesimp
+library
     import:           warnings
-
-    main-is:
-        Main.hs
-
-    other-modules:
+    hs-source-dirs:   lib
+    exposed-modules:
         Types.Board,
         Types.Move,
         Types.Piece,
         Types.Game,
         Types.Utils,
         Types.FFI
+    build-depends:
+        base >=4.14 && <4.23,
+        finite-typelits,
+        vector,
+        vector-sized
+    default-language: GHC2021
+
+executable hesimp
+    import:           warnings
+
+    main-is:
+        Main.hs
+
+    hs-source-dirs:
+        cli
 
     build-depends:
+        hesimp,
         base >=4.14 && <4.23,
         time,
         finite-typelits,
         vector,
         vector-sized
-
-    hs-source-dirs:
-        app
 
     default-language: GHC2021
 
@@ -87,17 +97,10 @@ executable hesimp-gui
         Main.hs
 
     hs-source-dirs:
-        ui,
         app
 
-    other-modules:
-        Types.Board,
-        Types.Move,
-        Types.Piece,
-        Types.Game,
-        Types.Utils
-
     build-depends:
+        hesimp,
         base >=4.14 && <4.23,
         time,
         finite-typelits,
@@ -112,18 +115,10 @@ test-suite hesimp-tests
     import:           warnings
     type:             exitcode-stdio-1.0
     hs-source-dirs:
-        test,
-        app
+        test
     main-is:          Spec.hs
-    other-modules:
-        Types.Board,
-        Types.Move,
-        Types.Piece,
-        Types.Game,
-        Types.Utils,
-        Types.FFI
-
     build-depends:
+        hesimp,
         base >=4.14 && <4.23,
         hspec,
         finite-typelits,

@@ -27,6 +27,8 @@
                 ];
                 shellHook = ''
                     export PROJECT_ROOT=$(pwd)
+                    # Use a stable temp dir so HLS/GHC do not fail when nix-shell temp is removed
+                    export TMPDIR="/tmp"
                 '';
             };
         }

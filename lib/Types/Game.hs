@@ -4,6 +4,7 @@ module Types.Game
     , CastleInfo(..)
     , initialGameState
     , renderGame
+    , pieceToChar
     , legalMoves
     , hasAnyLegalMove
     , isCheckmate
@@ -640,3 +641,4 @@ validateAndExecuteCastling gs p (Move fromPos toPos) = do
             (castleRookFrom info)
             (castleRookTo info)
     return rawNextBoard
+
