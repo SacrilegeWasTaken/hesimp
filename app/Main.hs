@@ -15,6 +15,7 @@ import Hesimp.Game
   , initialGameState
   , isCheckmate
   , isStalemate
+  , pieceToChar
   , tryMove
   )
 import Hesimp.Move (Move(..), Pos, moveToStr, parsePos)
@@ -33,6 +34,7 @@ data AppEvent
   = AppInit
   | AppTick UTCTime
   | CellPressed Int Int
+  | RestartGame
   deriving (Eq, Show)
 
 boardSize :: Double
@@ -76,7 +78,7 @@ boardWidget model =
 cellWidget :: AppModel -> Int -> Int -> WidgetNode AppModel AppEvent
 cellWidget model row col =
   box_ [onClick (CellPressed row col)]
-      (label pieceTxt `styleBasic` [textSize 34, textColor pieceColorUI])
+      (label pieceTxt `styleBasic` [textSize 38, textColor pieceColorUI])
     `styleBasic`
       [ width cellSize
       , height cellSize
@@ -88,11 +90,11 @@ cellWidget model row col =
     boardY = 7 - row
     pos = parsePos col boardY
     cell = maybe (error "invalid board coordinates") (getCell (gameBoard (appGame model))) pos
-    pieceTxt = maybe " " pieceToText (cellPiece cell)
+    pieceTxt = maybe " " (T.singleton . pieceToChar) (cellPiece cell)
     pieceColorUI =
       case cellPiece cell of
-        Just (Piece White _) -> rgbHex "#FFF9ED"
-        Just (Piece Black _) -> rgbHex "#1F1F1F"
+        Just (Piece White _) -> rgbHex "#F4F4F4"
+        Just (Piece Black _) -> rgbHex "#101010"
         Nothing -> transparent
     squareColor
       | selectedSquare = rgbHex "#D8A54A"
@@ -104,22 +106,6 @@ cellWidget model row col =
         (Just p1, Just p2) -> p1 == p2
         _ -> False
 
-pieceToText :: Piece -> T.Text
-pieceToText (Piece color pType) =
-  case (color, pType) of
-    (White, Pawn) -> "P"
-    (White, Knight) -> "N"
-    (White, Bishop) -> "B"
-    (White, Rook) -> "R"
-    (White, Queen) -> "Q"
-    (White, King) -> "K"
-    (Black, Pawn) -> "p"
-    (Black, Knight) -> "n"
-    (Black, Bishop) -> "b"
-    (Black, Rook) -> "r"
-    (Black, Queen) -> "q"
-    (Black, King) -> "k"
-
 sidePanel :: AppModel -> WidgetNode AppModel AppEvent
 sidePanel model =
   vstack
@@ -127,12 +113,22 @@ sidePanel model =
     , spacer
     , infoCard "Turn" (T.pack (show (gameTurn (appGame model))))
     , spacer
-    , infoCard "Score" scoreText
+    , infoCard "Match Score" matchScoreText
+    , infoCard "Material" materialText
     , spacer
     , infoCard "White Timer" (prettyMs (appWhiteMs model))
     , infoCard "Black Timer" (prettyMs (appBlackMs model))
     , spacer
     , infoCard "Status" (turnStatus model)
+    , spacer
+    , button "Restart" RestartGame
+      `styleBasic`
+        [ bgColor (rgbHex "#5C944D")
+        , textColor white
+        , textSize 16
+        , radius 6
+        , paddingV 8
+        ]
     , spacer
     , label "Move Log" `styleBasic` [textSize 18, textColor (rgbHex "#E6E6E6")]
     , moveLogWidget (gameMoves (appGame model))
@@ -145,8 +141,11 @@ sidePanel model =
       , radius 8
       ]
   where
-    scoreText =
+    matchScoreText =
       T.pack ("White " <> show (gameScoreW (appGame model)) <> " : " <> show (gameScoreB (appGame model)) <> " Black")
+    materialText =
+      let (wPts, bPts) = materialScore (appGame model)
+      in T.pack ("White " <> show wPts <> " : " <> show bPts <> " Black")
 
 infoCard :: T.Text -> T.Text -> WidgetNode s e
 infoCard titleText valueText =
@@ -226,6 +225,8 @@ handleEvent _ _ model evt = case evt of
     case parsePos col (7 - row) of
       Nothing -> [Model model]
       Just targetPos -> handleCellClick model targetPos
+  RestartGame ->
+    [Model (resetModel (appLastTick model))]
 
 handleCellClick :: AppModel -> Pos -> [AppEventResponse AppModel AppEvent]
 handleCellClick model targetPos =
@@ -272,17 +273,46 @@ prettyMs totalMs =
         | otherwise = show n
    in T.pack (pad mins <> ":" <> pad secs)
 
+materialScore :: GameState -> (Int, Int)
+materialScore gs = foldr addPiece (0, 0) allPieces
+  where
+    allPieces =
+      [ piece
+      | x <- [0..7]
+      , y <- [0..7]
+      , Just pos <- [parsePos x y]
+      , Just piece <- [cellPiece (getCell (gameBoard gs) pos)]
+      ]
+    addPiece piece (wAcc, bAcc) =
+      let v = pieceValue (pieceType piece)
+      in case pieceColor piece of
+          White -> (wAcc + v, bAcc)
+          Black -> (wAcc, bAcc + v)
+
+pieceValue :: PieceType -> Int
+pieceValue pType = case pType of
+  Pawn -> 1
+  Knight -> 3
+  Bishop -> 3
+  Rook -> 5
+  Queen -> 9
+  King -> 0
+
+resetModel :: UTCTime -> AppModel
+resetModel now =
+  AppModel
+    { appGame = initialGameState
+    , appSelected = Nothing
+    , appStatus = "Game restarted"
+    , appWhiteMs = 0
+    , appBlackMs = 0
+    , appLastTick = now
+    }
+
 main :: IO ()
 main = do
   now <- getCurrentTime
-  let model = AppModel
-        { appGame = initialGameState
-        , appSelected = Nothing
-        , appStatus = "Drag-like move: click piece, then destination"
-        , appWhiteMs = 0
-        , appBlackMs = 0
-        , appLastTick = now
-        }
+  let model = (resetModel now) { appStatus = "Click piece, then destination" }
   startApp model handleEvent buildUI
     [ appWindowTitle "Hesimp Chess"
     , appTheme darkTheme
