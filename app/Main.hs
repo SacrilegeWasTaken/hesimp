@@ -15,11 +15,10 @@ import Hesimp.Game
   , initialGameState
   , isCheckmate
   , isStalemate
-  , pieceToChar
   , tryMove
   )
 import Hesimp.Move (Move(..), Pos, moveToStr, parsePos)
-import Hesimp.Piece (Color(..), pieceColor)
+import Hesimp.Piece (Color(..), Piece(..), PieceType(..), pieceColor)
 
 data AppModel = AppModel
   { appGame :: GameState
@@ -77,7 +76,7 @@ boardWidget model =
 cellWidget :: AppModel -> Int -> Int -> WidgetNode AppModel AppEvent
 cellWidget model row col =
   box_ [onClick (CellPressed row col)]
-      (label pieceTxt `styleBasic` [textSize 48, textFont "Noto Sans Symbols 2"])
+      (label pieceTxt `styleBasic` [textSize 34, textColor pieceColorUI])
     `styleBasic`
       [ width cellSize
       , height cellSize
@@ -89,7 +88,12 @@ cellWidget model row col =
     boardY = 7 - row
     pos = parsePos col boardY
     cell = maybe (error "invalid board coordinates") (getCell (gameBoard (appGame model))) pos
-    pieceTxt = maybe " " (T.singleton . pieceToChar) (cellPiece cell)
+    pieceTxt = maybe " " pieceToText (cellPiece cell)
+    pieceColorUI =
+      case cellPiece cell of
+        Just (Piece White _) -> rgbHex "#FFF9ED"
+        Just (Piece Black _) -> rgbHex "#1F1F1F"
+        Nothing -> transparent
     squareColor
       | selectedSquare = rgbHex "#D8A54A"
       | isLight = rgbHex "#F0D9B5"
@@ -99,6 +103,22 @@ cellWidget model row col =
       case (appSelected model, pos) of
         (Just p1, Just p2) -> p1 == p2
         _ -> False
+
+pieceToText :: Piece -> T.Text
+pieceToText (Piece color pType) =
+  case (color, pType) of
+    (White, Pawn) -> "P"
+    (White, Knight) -> "N"
+    (White, Bishop) -> "B"
+    (White, Rook) -> "R"
+    (White, Queen) -> "Q"
+    (White, King) -> "K"
+    (Black, Pawn) -> "p"
+    (Black, Knight) -> "n"
+    (Black, Bishop) -> "b"
+    (Black, Rook) -> "r"
+    (Black, Queen) -> "q"
+    (Black, King) -> "k"
 
 sidePanel :: AppModel -> WidgetNode AppModel AppEvent
 sidePanel model =
@@ -266,6 +286,7 @@ main = do
   startApp model handleEvent buildUI
     [ appWindowTitle "Hesimp Chess"
     , appTheme darkTheme
+    , appFontDef "Regular" "/Users/vietnamveteran/Projects/Haskell/hesimp/resources/ui.ttf"
     , appWindowResizable False
     , appWindowState (MainWindowNormal (1080, 700))
     , appInitEvent AppInit
