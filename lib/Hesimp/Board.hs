@@ -111,15 +111,15 @@ calculateAttacks board =
         cleanBoard = resetAttacks board 
     in 
         -- Apply attack updates for each piece cell, folding over the board to accumulate changes
-        foldl updateAttacksFromCell cleanBoard pieceCells
+        foldl (updateAttacksFromCell board) cleanBoard pieceCells
 
-updateAttacksFromCell :: Board -> CellWithPiece -> Board
-updateAttacksFromCell board cellWithPiece = 
+updateAttacksFromCell :: Board -> Board -> CellWithPiece -> Board
+updateAttacksFromCell sourceBoard board cellWithPiece = 
     let 
         innerCell = downcast cellWithPiece
         color = pieceColor $ fromJust $ cellPiece innerCell
 
-        attackedPositions = getPieceAttackedCells cellWithPiece
+        attackedPositions = getPieceAttackedCells sourceBoard cellWithPiece
         
         updateCell :: Cell -> Cell
         updateCell c = 
@@ -131,8 +131,8 @@ updateAttacksFromCell board cellWithPiece =
     in 
         V.map (V.map updateCell) board
 
-getPieceAttackedCells :: CellWithPiece -> [Pos]
-getPieceAttackedCells cell = 
+getPieceAttackedCells :: Board -> CellWithPiece -> [Pos]
+getPieceAttackedCells board cell = 
     let
         piece = fromJust (cellPiece (downcast cell))
         piece_type = pieceType piece
@@ -160,31 +160,15 @@ getPieceAttackedCells cell =
                     | (dx, dy) <- knightOffsets
                     ]
             Bishop ->
-                unwrapMaybeList
-                    [ mkOffset dx dy
-                    | dx <- [-7..7]
-                    , dy <- [-7..7]
-                    , abs dx == abs dy
-                    , dx /= 0
-                    ]
+                slidingAttacks board cell_pos
+                    [ (1, 1), (1, -1), (-1, 1), (-1, -1) ]
             Rook ->
-                unwrapMaybeList
-                    [ mkOffset dx 0
-                    | dx <- [-7..7]
-                    , dx /= 0
-                    ]
-                ++ unwrapMaybeList
-                    [ mkOffset 0 dy
-                    | dy <- [-7..7]
-                    , dy /= 0
-                    ]
+                slidingAttacks board cell_pos
+                    [ (1, 0), (-1, 0), (0, 1), (0, -1) ]
             Queen ->
-                unwrapMaybeList
-                    [ mkOffset dx dy
-                    | dx <- [-7..7]
-                    , dy <- [-7..7]
-                    , (abs dx == abs dy || dx == 0 || dy == 0)
-                    , (dx /= 0 || dy /= 0)
+                slidingAttacks board cell_pos
+                    [ (1, 1), (1, -1), (-1, 1), (-1, -1)
+                    , (1, 0), (-1, 0), (0, 1), (0, -1)
                     ]
             King ->
                 unwrapMaybeList
@@ -198,4 +182,17 @@ getPieceAttackedCells cell =
         unwrapMaybeList = foldr (\x acc -> case x of
             Just val -> val : acc
             Nothing -> acc) []
+
+slidingAttacks :: Board -> Pos -> [(Int, Int)] -> [Pos]
+slidingAttacks board start dirs =
+    concatMap (ray start) dirs
+  where
+    ray :: Pos -> (Int, Int) -> [Pos]
+    ray pos (dx, dy) =
+        case parsePos (px pos + dx) (py pos + dy) of
+            Nothing -> []
+            Just nextPos ->
+                case cellPiece (getCell board nextPos) of
+                    Nothing -> nextPos : ray nextPos (dx, dy)
+                    Just _  -> [nextPos]
 
