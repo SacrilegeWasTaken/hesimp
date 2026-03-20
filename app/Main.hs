@@ -2,67 +2,178 @@
 
 module Main (main) where
 
-import Monomer
+import Control.Concurrent (threadDelay)
+import Data.Time.Clock (UTCTime, diffUTCTime, getCurrentTime)
 import qualified Data.Text as T
-import qualified Data.Vector.Sized as V
+import Monomer hiding (Move)
 
-import Hesimp.Game (GameState(..), initialGameState, pieceToChar, gameBoard, gameTurn, isCheckmate, isStalemate)
-import Hesimp.Board (Board, Cell(..))
-
+import Hesimp.Board (Cell(..), getCell)
+import Hesimp.Game
+  ( GameState(..)
+  , gameBoard
+  , gameTurn
+  , initialGameState
+  , isCheckmate
+  , isStalemate
+  , pieceToChar
+  , tryMove
+  )
+import Hesimp.Move (Move(..), Pos, moveToStr, parsePos)
+import Hesimp.Piece (Color(..), pieceColor)
 
 data AppModel = AppModel
   { appGame :: GameState
+  , appSelected :: Maybe Pos
+  , appStatus :: T.Text
+  , appWhiteMs :: Integer
+  , appBlackMs :: Integer
+  , appLastTick :: UTCTime
   } deriving (Eq, Show)
 
 data AppEvent
   = AppInit
+  | AppTick UTCTime
+  | CellPressed Int Int
   deriving (Eq, Show)
 
--- Board as list of rows, each row list of cells (row 0 = top, row 7 = bottom)
-boardRows :: Board -> [[Cell]]
-boardRows board = map V.toList (V.toList board)
+boardSize :: Double
+boardSize = 640
 
-cellWidget :: Int -> Int -> Cell -> WidgetNode AppModel AppEvent
-cellWidget row col cell =
-  box
-    ( label (T.singleton pieceChar)
-        `styleBasic` [ textSize 28 ]
-    )
-    `styleBasic` [ bgColor sqColor, width 52, height 52 ]
-  where
-    isLight = (row + col) `mod` 2 == 0
-    sqColor = if isLight then wheat else saddleBrown
-    pieceChar = case cellPiece cell of
-      Nothing -> ' '
-      Just p  -> pieceToChar p
+cellSize :: Double
+cellSize = boardSize / 8
 
-chessBoard :: Board -> WidgetNode AppModel AppEvent
-chessBoard board =
-  vgrid
-    [ hgrid
-        [ cellWidget row col (rows !! row !! col)
+tickTask :: IO AppEvent
+tickTask = do
+  threadDelay 1000000
+  AppTick <$> getCurrentTime
+
+buildUI :: WidgetEnv AppModel AppEvent -> AppModel -> WidgetNode AppModel AppEvent
+buildUI _ model =
+  hstack
+    [ boardWidget model
+    , filler
+    , sidePanel model
+    ]
+    `styleBasic`
+      [ bgColor (rgbHex "#262421")
+      , padding 16
+      ]
+
+boardWidget :: AppModel -> WidgetNode AppModel AppEvent
+boardWidget model =
+  vstack
+    [ hstack
+        [ cellWidget model row col
         | col <- [0 .. 7]
         ]
     | row <- [0 .. 7]
     ]
+    `styleBasic`
+      [ width boardSize
+      , height boardSize
+      , radius 6
+      ]
+
+cellWidget :: AppModel -> Int -> Int -> WidgetNode AppModel AppEvent
+cellWidget model row col =
+  box_ [onClick (CellPressed row col)]
+      (label pieceTxt `styleBasic` [textSize 48, textFont "Noto Sans Symbols 2"])
+    `styleBasic`
+      [ width cellSize
+      , height cellSize
+      , bgColor squareColor
+      , textCenter
+      , textMiddle
+      ]
   where
-    rows = boardRows board
+    boardY = 7 - row
+    pos = parsePos col boardY
+    cell = maybe (error "invalid board coordinates") (getCell (gameBoard (appGame model))) pos
+    pieceTxt = maybe " " (T.singleton . pieceToChar) (cellPiece cell)
+    squareColor
+      | selectedSquare = rgbHex "#D8A54A"
+      | isLight = rgbHex "#F0D9B5"
+      | otherwise = rgbHex "#B58863"
+    isLight = (row + col) `mod` 2 == 0
+    selectedSquare =
+      case (appSelected model, pos) of
+        (Just p1, Just p2) -> p1 == p2
+        _ -> False
 
-buildUI :: WidgetEnv AppModel AppEvent -> AppModel -> WidgetNode AppModel AppEvent
-buildUI _ model =
+sidePanel :: AppModel -> WidgetNode AppModel AppEvent
+sidePanel model =
   vstack
-    [ label "Hesimp Chess" `styleBasic` [ textSize 20 ]
+    [ label "Hesimp Chess" `styleBasic` [textSize 28, textColor (rgbHex "#F5F5F5")]
     , spacer
-    , chessBoard (gameBoard (appGame model))
+    , infoCard "Turn" (T.pack (show (gameTurn (appGame model))))
     , spacer
-    , label (turnText (appGame model))
+    , infoCard "Score" scoreText
+    , spacer
+    , infoCard "White Timer" (prettyMs (appWhiteMs model))
+    , infoCard "Black Timer" (prettyMs (appBlackMs model))
+    , spacer
+    , infoCard "Status" (turnStatus model)
+    , spacer
+    , label "Move Log" `styleBasic` [textSize 18, textColor (rgbHex "#E6E6E6")]
+    , moveLogWidget (gameMoves (appGame model))
     ]
+    `styleBasic`
+      [ width 380
+      , height boardSize
+      , padding 16
+      , bgColor (rgbHex "#312E2B")
+      , radius 8
+      ]
+  where
+    scoreText =
+      T.pack ("White " <> show (gameScoreW (appGame model)) <> " : " <> show (gameScoreB (appGame model)) <> " Black")
 
-turnText :: GameState -> T.Text
-turnText gs
+infoCard :: T.Text -> T.Text -> WidgetNode s e
+infoCard titleText valueText =
+  vstack
+    [ label titleText `styleBasic` [textSize 13, textColor (rgbHex "#BEB8AF")]
+    , label valueText `styleBasic` [textSize 18, textColor white]
+    ]
+    `styleBasic`
+      [ paddingV 8
+      , paddingH 10
+      , bgColor (rgbHex "#3B3835")
+      , radius 6
+      ]
+
+moveLogWidget :: [Move] -> WidgetNode s e
+moveLogWidget moves =
+  vscroll $
+    vstack
+      [ label entry `styleBasic` [textSize 14, textColor (rgbHex "#EFE9DD")]
+      | entry <- formatMoves moves
+      ]
+      `styleBasic` [padding 8]
+    `styleBasic`
+      [ bgColor (rgbHex "#201E1B")
+      , radius 6
+      , height 220
+      ]
+
+formatMoves :: [Move] -> [T.Text]
+formatMoves [] = ["No moves yet"]
+formatMoves moves = map toEntry (zip [1 :: Int ..] (pairs moves))
+  where
+    pairs [] = []
+    pairs [w] = [(w, Nothing)]
+    pairs (w:b:rest) = (w, Just b) : pairs rest
+    toEntry (idx, (wMove, mbBMove)) =
+      case mbBMove of
+        Nothing -> T.pack (show idx <> ". " <> moveToStr wMove)
+        Just bMove -> T.pack (show idx <> ". " <> moveToStr wMove <> "  " <> moveToStr bMove)
+
+turnStatus :: AppModel -> T.Text
+turnStatus model
   | isCheckmate gs = "Checkmate."
   | isStalemate gs = "Stalemate."
-  | otherwise      = "Turn: " <> T.pack (show (gameTurn gs))
+  | otherwise = appStatus model
+  where
+    gs = appGame model
 
 handleEvent
   :: WidgetEnv AppModel AppEvent
@@ -70,13 +181,92 @@ handleEvent
   -> AppModel
   -> AppEvent
   -> [AppEventResponse AppModel AppEvent]
-handleEvent _ _ model _ =
-  [Model model]
+handleEvent _ _ model evt = case evt of
+  AppInit ->
+    [ Model model
+    , Task tickTask
+    ]
+  AppTick now ->
+    let elapsedMs = max 0 (floor (diffUTCTime now (appLastTick model) * 1000))
+        gameOver = isCheckmate (appGame model) || isStalemate (appGame model)
+        (newWhiteMs, newBlackMs)
+          | gameOver = (appWhiteMs model, appBlackMs model)
+          | gameTurn (appGame model) == White = (appWhiteMs model + elapsedMs, appBlackMs model)
+          | otherwise = (appWhiteMs model, appBlackMs model + elapsedMs)
+        updated = model
+          { appWhiteMs = newWhiteMs
+          , appBlackMs = newBlackMs
+          , appLastTick = now
+          }
+    in
+      [ Model updated
+      , Task tickTask
+      ]
+  CellPressed row col ->
+    case parsePos col (7 - row) of
+      Nothing -> [Model model]
+      Just targetPos -> handleCellClick model targetPos
+
+handleCellClick :: AppModel -> Pos -> [AppEventResponse AppModel AppEvent]
+handleCellClick model targetPos =
+  case appSelected model of
+    Nothing ->
+      if isOwnPiece (appGame model) targetPos
+        then [Model model { appSelected = Just targetPos, appStatus = "Piece selected" }]
+        else [Model model { appStatus = "Select your own piece first" }]
+    Just fromPos
+      | fromPos == targetPos ->
+          [Model model { appSelected = Nothing, appStatus = "Selection cleared" }]
+      | otherwise ->
+          case tryMove (appGame model) (Move fromPos targetPos) of
+            Right gs' ->
+              let moveTxt = T.pack (moveToStr (Move fromPos targetPos))
+               in [Model model
+                    { appGame = gs'
+                    , appSelected = Nothing
+                    , appStatus = "Played: " <> moveTxt
+                    }]
+            Left moveErr ->
+              if isOwnPiece (appGame model) targetPos
+                then [Model model
+                        { appSelected = Just targetPos
+                        , appStatus = "Switched selection"
+                        }]
+                else [Model model
+                        { appStatus = "Illegal move: " <> T.pack (show moveErr)
+                        }]
+
+isOwnPiece :: GameState -> Pos -> Bool
+isOwnPiece gs pos =
+  case cellPiece (getCell (gameBoard gs) pos) of
+    Nothing -> False
+    Just piece -> pieceColor piece == gameTurn gs
+
+prettyMs :: Integer -> T.Text
+prettyMs totalMs =
+  let totalSec = totalMs `div` 1000
+      mins = totalSec `div` 60
+      secs = totalSec `mod` 60
+      pad n
+        | n < 10 = "0" <> show n
+        | otherwise = show n
+   in T.pack (pad mins <> ":" <> pad secs)
 
 main :: IO ()
 main = do
-  let model = AppModel { appGame = initialGameState }
+  now <- getCurrentTime
+  let model = AppModel
+        { appGame = initialGameState
+        , appSelected = Nothing
+        , appStatus = "Drag-like move: click piece, then destination"
+        , appWhiteMs = 0
+        , appBlackMs = 0
+        , appLastTick = now
+        }
   startApp model handleEvent buildUI
     [ appWindowTitle "Hesimp Chess"
     , appTheme darkTheme
+    , appWindowResizable False
+    , appWindowState (MainWindowNormal (1080, 700))
+    , appInitEvent AppInit
     ]
