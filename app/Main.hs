@@ -77,14 +77,26 @@ boardWidget model =
 
 cellWidget :: AppModel -> Int -> Int -> WidgetNode AppModel AppEvent
 cellWidget model row col =
-  box_ [onClick (CellPressed row col)]
-      (label pieceTxt `styleBasic` [textSize 38, textColor pieceColorUI])
+  button pieceTxt (CellPressed row col)
     `styleBasic`
       [ width cellSize
       , height cellSize
       , bgColor squareColor
       , textCenter
       , textMiddle
+      , textSize 38
+      , textColor pieceColorUI
+      , radius 0
+      , border 0 transparent
+      , padding 0
+      ]
+    `styleHover`
+      [ bgColor squareColor
+      , border 0 transparent
+      ]
+    `styleFocus`
+      [ bgColor squareColor
+      , border 0 transparent
       ]
   where
     boardY = 7 - row
